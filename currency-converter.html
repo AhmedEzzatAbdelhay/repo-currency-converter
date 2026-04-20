@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Currency Converter</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f4f6fb;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.09);
+      padding: 2rem 2rem 1.5rem;
+      width: 100%;
+      max-width: 520px;
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 600;
+      color: #1a1a2e;
+      margin-bottom: 4px;
+    }
+
+    .sub {
+      font-size: 13px;
+      color: #888;
+      margin-bottom: 1.5rem;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex: 1;
+      min-width: 110px;
+    }
+
+    label {
+      font-size: 12px;
+      color: #888;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    input[type="number"], select {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 15px;
+      border: 1.5px solid #e0e3ee;
+      border-radius: 10px;
+      background: #f8f9fd;
+      color: #1a1a2e;
+      outline: none;
+      transition: border-color 0.2s;
+      appearance: none;
+    }
+
+    input[type="number"]:focus, select:focus {
+      border-color: #4361ee;
+      background: #fff;
+    }
+
+    .swap-btn {
+      padding: 10px 16px;
+      font-size: 20px;
+      background: #eef0fb;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      color: #4361ee;
+      align-self: flex-end;
+      transition: background 0.15s, transform 0.15s;
+      line-height: 1;
+    }
+
+    .swap-btn:hover { background: #dde2f7; transform: rotate(90deg); }
+
+    .result-card {
+      background: linear-gradient(135deg, #4361ee 0%, #3a0ca3 100%);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      margin: 1rem 0;
+      color: #fff;
+    }
+
+    .result-main {
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin-bottom: 4px;
+    }
+
+    .result-rate {
+      font-size: 13px;
+      opacity: 0.8;
+    }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 8px;
+      margin-top: 1.25rem;
+    }
+
+    .mini {
+      background: #f4f6fb;
+      border-radius: 10px;
+      padding: 10px 12px;
+      border: 1px solid #e8eaf3;
+    }
+
+    .mini-label {
+      font-size: 11px;
+      color: #999;
+      margin-bottom: 2px;
+    }
+
+    .mini-val {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1a1a2e;
+    }
+
+    .footer {
+      font-size: 11px;
+      color: #bbb;
+      margin-top: 1.25rem;
+      padding-top: 1rem;
+      border-top: 1px solid #f0f0f0;
+      text-align: center;
+    }
+
+    .loading { font-size: 13px; color: #aaa; padding: 10px 0; }
+    .error { font-size: 13px; color: #e53e3e; padding: 10px 0; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <h1>Currency Converter</h1>
+  <p class="sub">Live exchange rates — updates automatically</p>
+
+  <div class="row">
+    <div class="field">
+      <label>Amount</label>
+      <input type="number" id="amount" value="100" min="0" oninput="convert()" />
+    </div>
+    <div class="field">
+      <label>From</label>
+      <select id="from" onchange="convert()"></select>
+    </div>
+    <button class="swap-btn" onclick="swapCurrencies()" title="Swap currencies">⇄</button>
+    <div class="field">
+      <label>To</label>
+      <select id="to" onchange="convert()"></select>
+    </div>
+  </div>
+
+  <div id="result-area">
+    <p class="loading">Loading live rates...</p>
+  </div>
+
+  <div id="quick-grid" class="quick-grid"></div>
+
+  <p class="footer" id="update-time"></p>
+</div>
+
+<script>
+const CURRENCIES = [
+  {code:"USD", name:"US Dollar",       symbol:"$"},
+  {code:"EUR", name:"Euro",            symbol:"€"},
+  {code:"GBP", name:"British Pound",   symbol:"£"},
+  {code:"JPY", name:"Japanese Yen",    symbol:"¥"},
+  {code:"EGP", name:"Egyptian Pound",  symbol:"ج.م"},
+  {code:"SAR", name:"Saudi Riyal",     symbol:"﷼"},
+  {code:"AED", name:"UAE Dirham",      symbol:"د.إ"},
+  {code:"CNY", name:"Chinese Yuan",    symbol:"¥"},
+  {code:"CHF", name:"Swiss Franc",     symbol:"Fr"},
+  {code:"CAD", name:"Canadian Dollar", symbol:"CA$"},
+  {code:"AUD", name:"Australian Dollar",symbol:"A$"},
+  {code:"INR", name:"Indian Rupee",    symbol:"₹"},
+  {code:"TRY", name:"Turkish Lira",    symbol:"₺"},
+  {code:"KWD", name:"Kuwaiti Dinar",   symbol:"د.ك"},
+  {code:"QAR", name:"Qatari Riyal",    symbol:"ر.ق"},
+];
+
+const FALLBACK_RATES = {
+  USD:1, EUR:0.92, GBP:0.79, JPY:153.2, EGP:48.7,
+  SAR:3.75, AED:3.67, CNY:7.24, CHF:0.89, CAD:1.37,
+  AUD:1.54, INR:83.4, TRY:32.5, KWD:0.307, QAR:3.64
+};
+
+let rates = {};
+
+const fromSel = document.getElementById("from");
+const toSel   = document.getElementById("to");
+
+CURRENCIES.forEach(c => {
+  [fromSel, toSel].forEach(sel => {
+    const opt = document.createElement("option");
+    opt.value = c.code;
+    opt.textContent = `${c.code} — ${c.name}`;
+    sel.appendChild(opt);
+  });
+});
+fromSel.value = "USD";
+toSel.value   = "EGP";
+
+async function fetchRates() {
+  try {
+    const res  = await fetch("https://open.er-api.com/v6/latest/USD");
+    const data = await res.json();
+    if (data.result === "success") {
+      rates = data.rates;
+      const t = new Date(data.time_last_update_utc).toLocaleString();
+      document.getElementById("update-time").textContent =
+        "Last updated: " + t + " · Source: open.er-api.com";
+      convert();
+      renderQuickGrid();
+    } else throw new Error();
+  } catch {
+    rates = FALLBACK_RATES;
+    document.getElementById("update-time").textContent =
+      "Live rates unavailable — showing approximate offline rates";
+    document.getElementById("result-area").innerHTML =
+      '<p class="error">Could not reach live API. Using fallback rates.</p>';
+    convert();
+    renderQuickGrid();
+  }
+}
+
+function getRate(from, to) {
+  if (!rates[from] || !rates[to]) return null;
+  return rates[to] / rates[from];
+}
+
+function fmt(num, code) {
+  const dec = ["JPY"].includes(code) ? 0 : 2;
+  return num.toLocaleString(undefined, {
+    minimumFractionDigits: dec,
+    maximumFractionDigits: dec === 0 ? 0 : 4
+  });
+}
+
+function getSymbol(code) {
+  return (CURRENCIES.find(x => x.code === code) || {symbol: code}).symbol;
+}
+
+function convert() {
+  const amount = parseFloat(document.getElementById("amount").value) || 0;
+  const from   = fromSel.value;
+  const to     = toSel.value;
+  if (!rates[from]) return;
+  const rate   = getRate(from, to);
+  if (!rate) return;
+  const result = amount * rate;
+  document.getElementById("result-area").innerHTML = `
+    <div class="result-card">
+      <div class="result-main">${getSymbol(to)} ${fmt(result, to)}</div>
+      <div class="result-rate">
+        1 ${from} = ${fmt(rate, to)} ${to}
+        &nbsp;·&nbsp;
+        1 ${to} = ${fmt(1/rate, from)} ${from}
+      </div>
+    </div>`;
+}
+
+function swapCurrencies() {
+  const tmp    = fromSel.value;
+  fromSel.value = toSel.value;
+  toSel.value   = tmp;
+  convert();
+}
+
+function renderQuickGrid() {
+  const pairs = ["USD","EUR","GBP","EGP","SAR","AED","JPY","KWD"];
+  const grid  = document.getElementById("quick-grid");
+  grid.innerHTML = pairs.map(code => {
+    const rate = getRate("USD", code);
+    if (!rate) return "";
+    return `
+      <div class="mini">
+        <div class="mini-label">1 USD =</div>
+        <div class="mini-val">${fmt(rate, code)} ${code}</div>
+      </div>`;
+  }).join("");
+}
+
+fetchRates();
+</script>
+</body>
+</html>
